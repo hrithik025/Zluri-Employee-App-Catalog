@@ -1,0 +1,906 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Nimbus App Hub — Case Study & Interactive Demo</title>
+  <meta name="description" content="Redesigned internal employee app hub: research case study + interactive catalog demo with dark mode, keyboard navigation, and request flow." />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    /* ============================
+       Nimbus App Hub — Global CSS
+       Fresh visual language (not derivative of the original),
+       with CSS custom properties, light/dark themes, and a denser layout.
+       ============================ */
+
+    :root {
+      --bg: #0b1220;
+      --surface: rgba(255,255,255,0.06);
+      --panel: rgba(255,255,255,0.08);
+      --card: rgba(255,255,255,0.07);
+      --text: #e6ebf5;
+      --muted: #a7b0c0;
+      --brand: #7c9dff;
+      --brand-2: #76e5b1;
+      --accent: #ffd66b;
+      --danger: #ff8b8b;
+      --ok: #59d19a;
+      --warning: #ffd66b;
+      --ring: 0 0 0 3px rgba(124, 157, 255, 0.35);
+      --shadow-lg: 0 12px 40px rgba(0,0,0,0.45);
+      --radius: 14px;
+      --radius-sm: 10px;
+      --radius-xs: 8px;
+      --space: clamp(16px, 2.2vw, 28px);
+    }
+
+    .light {
+      --bg: #f7f9fc;
+      --surface: #ffffff;
+      --panel: #ffffff;
+      --card: #ffffff;
+      --text: #101827;
+      --muted: #5b6474;
+      --brand: #3a6dff;
+      --brand-2: #18b787;
+      --accent: #8b5cf6;
+      --danger: #e11d48;
+      --ok: #059669;
+      --warning: #d97706;
+      --ring: 0 0 0 3px rgba(58, 109, 255, 0.25);
+      --shadow-lg: 0 20px 50px rgba(56,72,100,0.15);
+    }
+
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+    body {
+      margin: 0;
+      font-family: 'Inter', system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, 'Helvetica Neue', Arial, "Apple Color Emoji", "Segoe UI Emoji";
+      background: radial-gradient(1200px 800px at 20% -10%, #2a365a 0%, transparent 60%),
+                  radial-gradient(1400px 900px at 120% 0%, #0b5b5b33 0%, transparent 60%),
+                  var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    a { color: inherit; text-decoration: none; }
+    button {
+      font: inherit;
+      background: none;
+      border: none;
+      color: inherit;
+      cursor: pointer;
+    }
+
+    .wrap { max-width: 1200px; margin: 0 auto; padding: 0 var(--space); }
+
+    /* ============================
+       Header
+       ============================ */
+    .appbar {
+      position: sticky; top: 0; z-index: 60;
+      backdrop-filter: saturate(140%) blur(12px);
+      background: linear-gradient(180deg, rgba(8,12,22,0.7), rgba(8,12,22,0.3));
+      border-bottom: 1px solid rgba(255,255,255,0.08);
+    }
+    .appbar-inner { display: grid; grid-template-columns: auto 1fr auto; gap: 16px; align-items: center; padding: 14px 0; }
+
+    .brand {
+      display: inline-grid; grid-auto-flow: column; gap: 12px; align-items: center;
+    }
+    .brand-badge {
+      width: 42px; height: 42px; border-radius: 12px;
+      display: grid; place-items: center;
+      background: conic-gradient(from 210deg at 50% 50%, #7c9dff, #76e5b1, #ffd66b, #7c9dff);
+      box-shadow: var(--shadow-lg);
+      position: relative; isolation: isolate; overflow: hidden;
+    }
+    .brand-badge:after {
+      content: ""; position: absolute; inset: 1px; border-radius: 11px; background: linear-gradient(180deg, rgba(255,255,255,0.12), rgba(255,255,255,0.02));
+    }
+    .brand-badge span { font-size: 20px; font-weight: 800; letter-spacing: -0.5px; z-index: 1; }
+    .brand-txt { display: grid; line-height: 1.1; }
+    .brand-txt strong { font-weight: 800; letter-spacing: -0.3px; }
+    .brand-txt small { color: var(--muted); font-weight: 500; }
+
+    .nav { display: flex; gap: 10px; justify-content: center; }
+    .nav a { padding: 10px 14px; border-radius: 999px; color: var(--muted); font-weight: 600; }
+    .nav a[aria-current="page"] { color: var(--text); background: var(--surface); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.08); }
+
+    .actions { display: flex; align-items: center; gap: 10px; }
+
+    .btn {
+      display: inline-flex; align-items: center; gap: 10px; padding: 10px 14px; border-radius: 12px; font-weight: 700;
+      transition: transform .06s ease, box-shadow .2s ease, background .2s ease;
+    }
+    .btn:focus-visible { outline: none; box-shadow: var(--ring); }
+    .btn.primary { background: linear-gradient(180deg, #7c9dff, #597dff); color: #0b1220; }
+    .btn.primary:hover { transform: translateY(-1px); }
+    .btn.ghost { background: var(--surface); color: var(--text); }
+
+    .toggle {
+      width: 46px; height: 30px; border-radius: 999px; background: var(--surface);
+      position: relative; box-shadow: inset 0 0 0 1px rgba(255,255,255,0.08);
+    }
+    .toggle-dot { position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; background: #fff; border-radius: 999px; transition: left .2s ease; }
+    .light .toggle-dot { left: 19px; }
+
+    /* ============================
+       Hero
+       ============================ */
+    .hero { padding: calc(var(--space) * 2) 0 var(--space); }
+    .hero-grid { display: grid; grid-template-columns: 1.3fr .9fr; gap: calc(var(--space) * 1.2); align-items: center; }
+    @media (max-width: 960px) { .hero-grid { grid-template-columns: 1fr; } }
+
+    .kicker { display: inline-flex; align-items: center; gap: 8px; font-weight: 700; letter-spacing: .08em; color: var(--muted); text-transform: uppercase; font-size: 12px; }
+    .kicker .dot { width: 8px; height: 8px; background: var(--brand-2); border-radius: 50%; box-shadow: 0 0 0 4px rgba(118,229,177,.18); }
+
+    h1.title {
+      margin: 10px 0 12px; font-size: clamp(30px, 6.2vw, 56px); line-height: 1.05; letter-spacing: -0.02em; font-weight: 900;
+      background: linear-gradient(90deg, #c7d2fe 0%, #76e5b1 50%, #ffd66b 100%);
+      -webkit-background-clip: text; background-clip: text; color: transparent;
+    }
+
+    .lead { color: var(--muted); font-size: clamp(16px, 2vw, 18px); max-width: 62ch; }
+
+    .hero-cta { margin-top: 16px; display: flex; gap: 12px; flex-wrap: wrap; }
+
+    .glass {
+      background: var(--panel); border: 1px solid rgba(255,255,255,0.08); border-radius: var(--radius); box-shadow: var(--shadow-lg);
+    }
+
+    .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-top: 20px; }
+    @media (max-width: 640px) { .stats { grid-template-columns: repeat(2, 1fr); } }
+    .stat { padding: 14px; border-radius: var(--radius-sm); background: linear-gradient(180deg, rgba(255,255,255,0.06), rgba(255,255,255,0.02)); }
+    .stat b { display: block; font-size: 22px; }
+    .stat span { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .06em; }
+
+    .panel-preview { position: relative; padding: 14px; border-radius: var(--radius); }
+    .preview-inner { height: 280px; border-radius: var(--radius); overflow: hidden; position: relative; background: radial-gradient(600px 380px at 60% -30%, #365aff55, transparent 60%), linear-gradient(180deg, rgba(255,255,255,0.08), rgba(255,255,255,0.02)); }
+    .preview-grid { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; padding: 12px; }
+    .preview-card { border-radius: 12px; background: var(--card); border: 1px solid rgba(255,255,255,0.08); display: grid; grid-template-rows: auto 1fr auto; padding: 10px; }
+    .preview-card h4 { margin: 0; font-size: 14px; }
+    .preview-card p { margin: 6px 0 0; font-size: 12px; color: var(--muted); }
+
+    /* ============================
+       Tabs / Sections
+       ============================ */
+    .sections { margin: calc(var(--space) * 1.5) 0; }
+    .tabbar { display: flex; flex-wrap: wrap; gap: 8px; padding: 8px; border-radius: 12px; background: var(--panel); border: 1px solid rgba(255,255,255,0.08); }
+    .tab-btn { padding: 10px 14px; border-radius: 999px; color: var(--muted); font-weight: 700; }
+    .tab-btn[aria-selected="true"] { background: linear-gradient(180deg, rgba(124,157,255,.25), rgba(124,157,255,.12)); color: var(--text); box-shadow: inset 0 0 0 1px rgba(124,157,255,.28); }
+
+    .section { display: none; }
+    .section.active { display: block; }
+
+    .section-title { font-size: clamp(22px, 3vw, 32px); font-weight: 900; letter-spacing: -0.02em; margin: 22px 0 8px; }
+    .section-sub { color: var(--muted); margin-bottom: 18px; }
+
+    /* Research table */
+    .table-wrap { overflow: auto; border-radius: var(--radius); border: 1px solid rgba(255,255,255,0.08); }
+    table { width: 100%; border-collapse: collapse; background: var(--panel); }
+    th, td { text-align: left; padding: 14px 16px; border-bottom: 1px solid rgba(255,255,255,0.08); vertical-align: top; }
+    th { position: sticky; top: 0; background: linear-gradient(180deg, rgba(255,255,255,0.08), rgba(255,255,255,0.08)); z-index: 2; font-weight: 800; letter-spacing: .02em; }
+
+    .chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; font-size: 12px; background: rgba(124,157,255,.15); border: 1px solid rgba(124,157,255,.3); color: #cbd5ff; }
+
+    /* Feature cards */
+    .grid { display: grid; gap: 16px; }
+    .grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .grid-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    @media (max-width: 980px) { .grid-2, .grid-3 { grid-template-columns: 1fr; } }
+
+    .card { padding: 18px; border-radius: var(--radius); background: var(--panel); border: 1px solid rgba(255,255,255,0.08); box-shadow: var(--shadow-lg); }
+    .card h3 { margin: 0 0 6px; font-size: 18px; letter-spacing: -0.01em; }
+    .card p { margin: 8px 0; color: var(--muted); }
+
+    .note { margin-top: 12px; display: inline-flex; align-items: center; gap: 8px; background: rgba(118,229,177,.12); color: #cceedc; border: 1px solid rgba(118,229,177,.25); padding: 6px 10px; border-radius: 8px; font-size: 12px; }
+
+    /* User journey grid */
+    .journey-grid { display: grid; grid-template-columns: 180px 1fr 1fr 1fr; gap: 10px; }
+    @media (max-width: 960px) { .journey-grid { grid-template-columns: 1fr; } }
+    .cell { padding: 12px; border-radius: 10px; background: var(--panel); border: 1px solid rgba(255,255,255,0.08); }
+    .cell.stage { font-weight: 800; color: #cbd5ff; }
+    .tone-a { background: linear-gradient(180deg, rgba(124,157,255,.15), rgba(124,157,255,.08)); }
+    .tone-b { background: linear-gradient(180deg, rgba(118,229,177,.15), rgba(118,229,177,.08)); }
+    .tone-c { background: linear-gradient(180deg, rgba(255,214,107,.15), rgba(255,214,107,.08)); }
+
+    .metric-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+    @media (max-width: 960px) { .metric-grid { grid-template-columns: 1fr; } }
+    .metric { padding: 14px; border-radius: 12px; background: var(--panel); border: 1px solid rgba(255,255,255,0.08); }
+    .metric b { display: block; font-size: 28px; }
+    .metric small { color: var(--muted); }
+
+    /* ============================
+       Catalog (Demo)
+       ============================ */
+    .catalog { margin-top: calc(var(--space) * 1.2); }
+
+    .filters { display: grid; grid-template-columns: 1fr auto auto auto; gap: 12px; align-items: center; }
+    @media (max-width: 980px) { .filters { grid-template-columns: 1fr; } }
+
+    .input, .select {
+      width: 100%; background: var(--surface); border: 1px solid rgba(255,255,255,0.1);
+      padding: 12px 14px; border-radius: 12px; color: var(--text);
+    }
+    .input::placeholder { color: #8e97a8; }
+
+    .toolbar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+    .kset { display: flex; gap: 6px; flex-wrap: wrap; }
+    .kset button { padding: 8px 12px; border-radius: 999px; background: var(--surface); color: var(--muted); border: 1px solid rgba(255,255,255,0.08); font-weight: 700; }
+    .kset button[aria-pressed="true"] { color: var(--text); background: rgba(124,157,255,.18); border-color: rgba(124,157,255,.35); }
+
+    .app-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-top: 16px; }
+    @media (max-width: 1100px) { .app-grid { grid-template-columns: repeat(2, 1fr); } }
+    @media (max-width: 700px) { .app-grid { grid-template-columns: 1fr; } }
+
+    .app { display: grid; grid-template-columns: 48px 1fr auto; grid-template-rows: auto auto auto; gap: 8px 12px; align-items: start; padding: 14px; border-radius: 12px; background: var(--panel); border: 1px solid rgba(255,255,255,0.08); }
+    .app .icon { grid-row: 1 / span 2; display: grid; place-items: center; width: 48px; height: 48px; border-radius: 12px; background: linear-gradient(180deg, #cbd5ff, #7c9dff); color: #0b1220; font-weight: 900; }
+    .app h4 { margin: 0; font-size: 16px; }
+    .app .vendor { color: var(--muted); font-size: 12px; }
+    .pill { padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 800; }
+    .ok { background: rgba(89,209,154,.2); color: #d2ffe9; border: 1px solid rgba(89,209,154,.4); }
+    .warn { background: rgba(255,214,107,.2); color: #fff2ca; border: 1px solid rgba(255,214,107,.35); }
+
+    .desc { grid-column: 2 / -1; color: var(--muted); font-size: 13px; }
+    .meta { grid-column: 2 / -1; display: flex; gap: 8px; flex-wrap: wrap; color: var(--muted); font-size: 12px; }
+
+    .tag { display: inline-flex; align-items: center; gap: 6px; padding: 4px 8px; background: var(--surface); border: 1px solid rgba(255,255,255,0.08); border-radius: 999px; font-size: 12px; }
+
+    .row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .full { grid-column: 1 / -1; }
+
+    .cta { padding: 10px 12px; border-radius: 10px; font-weight: 800; }
+    .cta.solid { background: linear-gradient(180deg, #76e5b1, #4bd299); color: #0b1220; }
+    .cta.solid:hover { transform: translateY(-1px); }
+    .cta.outline { background: transparent; border: 1px solid rgba(255,255,255,0.18); }
+
+    .muted { color: var(--muted); }
+
+    /* Modal */
+    .modal { position: fixed; inset: 0; display: none; place-items: center; background: rgba(2,8,20,0.6); backdrop-filter: blur(6px); z-index: 100; }
+    .modal[open] { display: grid; }
+    .sheet { width: min(720px, 92vw); border-radius: 16px; background: var(--panel); border: 1px solid rgba(255,255,255,0.10); box-shadow: var(--shadow-lg); }
+    .sheet header { display: flex; justify-content: space-between; align-items: center; padding: 16px 18px; border-bottom: 1px solid rgba(255,255,255,0.08); }
+    .sheet main { padding: 18px; display: grid; gap: 10px; }
+
+    /* Footer */
+    footer { margin-top: calc(var(--space) * 2); padding: var(--space) 0; color: var(--muted); border-top: 1px dashed rgba(255,255,255,0.12); }
+
+    /* Visually hidden for a11y */
+    .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 1px, 1px); border: 0; white-space: nowrap; }
+  </style>
+</head>
+<body>
+  <!-- ============================
+       App Bar
+       ============================ -->
+  <header class="appbar" role="banner">
+    <div class="wrap appbar-inner">
+      <a class="brand" href="#home" onclick="return go('home')">
+        <span class="brand-badge"><span>NH</span></span>
+        <span class="brand-txt">
+          <strong>Nimbus App Hub</strong>
+          <small>Case Study + Demo</small>
+        </span>
+      </a>
+      <nav class="nav" aria-label="Primary">
+        <a href="#home" data-nav="home" aria-current="page" onclick="return go('home')">Overview</a>
+        <a href="#study" data-nav="study" onclick="return go('study')">Case Study</a>
+        <a href="#catalog" data-nav="catalog" onclick="return go('catalog')">Catalog Demo</a>
+      </nav>
+      <div class="actions">
+        <button class="btn ghost" onclick="openAbout()">About</button>
+        <div title="Toggle theme" aria-label="Toggle theme (light/dark)" role="switch" aria-checked="false" id="themeSwitch" class="toggle" onclick="toggleTheme()">
+          <div class="toggle-dot"></div>
+        </div>
+        <button class="btn primary" onclick="return go('catalog')">Try the Demo →</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ============================
+       Hero
+       ============================ -->
+  <section id="home" class="hero wrap" tabindex="-1">
+    <div class="hero-grid">
+      <div>
+        <span class="kicker"><span class="dot"></span> Internal App Discovery</span>
+        <h1 class="title">A faster, friendlier way to find and request tools</h1>
+        <p class="lead">This is a ground-up reimagining of an employee app catalog that blends <b>search-first UX</b>, <b>governance by design</b>, and <b>human-readable metrics</b>. Includes a fully interactive demo with request flows and a compact research write‑up.</p>
+        <div class="hero-cta">
+          <button class="btn primary" onclick="return go('catalog')">Open Interactive Catalog</button>
+          <button class="btn ghost" onclick="return go('study')">Read the Case Study</button>
+        </div>
+        <div class="stats glass" aria-label="Highlights">
+          <div class="stat"><b>9</b><span>Platforms Compared</span></div>
+          <div class="stat"><b>12</b><span>Key Features</span></div>
+          <div class="stat"><b>82%+</b><span>Adoption Target</span></div>
+          <div class="stat"><b>≤ 48h</b><span>Request SLA</span></div>
+        </div>
+      </div>
+      <div class="panel-preview glass" aria-hidden="true">
+        <div class="preview-inner">
+          <div class="preview-grid">
+            <div class="preview-card"><h4>Slack</h4><p>Messaging & workflow</p><div class="row full"><span class="tag">communication</span><span class="tag">all</span></div></div>
+            <div class="preview-card"><h4>Figma</h4><p>Co‑design & prototype</p><div class="row full"><span class="tag">design</span><span class="tag">design</span></div></div>
+            <div class="preview-card"><h4>Tableau</h4><p>Visual analytics</p><div class="row full"><span class="tag">analytics</span><span class="tag">data</span></div></div>
+            <div class="preview-card"><h4>Notion</h4><p>Docs & wiki</p><div class="row full"><span class="tag">productivity</span><span class="tag">all</span></div></div>
+            <div class="preview-card"><h4>Jira</h4><p>Issues & projects</p><div class="row full"><span class="tag">development</span><span class="tag">engineering</span></div></div>
+            <div class="preview-card"><h4>Zoom</h4><p>Video meetings</p><div class="row full"><span class="tag">communication</span><span class="tag">all</span></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================
+       Sections with Tabs
+       ============================ -->
+  <section id="study" class="sections wrap" hidden>
+    <div class="tabbar" role="tablist" aria-label="Case Study Tabs">
+      <button class="tab-btn" role="tab" aria-selected="true" aria-controls="tab-research" id="tab-research-btn" tabindex="0" onclick="activateTab('research')">Research</button>
+      <button class="tab-btn" role="tab" aria-selected="false" aria-controls="tab-features" id="tab-features-btn" tabindex="-1" onclick="activateTab('features')">Features</button>
+      <button class="tab-btn" role="tab" aria-selected="false" aria-controls="tab-journeys" id="tab-journeys-btn" tabindex="-1" onclick="activateTab('journeys')">Journeys</button>
+      <button class="tab-btn" role="tab" aria-selected="false" aria-controls="tab-metrics" id="tab-metrics-btn" tabindex="-1" onclick="activateTab('metrics')">Metrics</button>
+      <button class="tab-btn" role="tab" aria-selected="false" aria-controls="tab-roadmap" id="tab-roadmap-btn" tabindex="-1" onclick="activateTab('roadmap')">Roadmap</button>
+    </div>
+
+    <!-- Research Tab -->
+    <section id="tab-research" class="section active" role="tabpanel" aria-labelledby="tab-research-btn">
+      <h2 class="section-title">Comparative Research</h2>
+      <p class="section-sub">Enterprise & consumer catalogs contrasted for discovery patterns, governance hooks, and signal design.</p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Platform</th>
+              <th>Type</th>
+              <th>Discovery Model</th>
+              <th>Notable Strengths</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Microsoft AppSource</strong></td>
+              <td><span class="chip">Enterprise</span></td>
+              <td>Search‑first + business metadata</td>
+              <td>Tenant alignment, admin guardrails</td>
+            </tr>
+            <tr>
+              <td><strong>Google Workspace Marketplace</strong></td>
+              <td><span class="chip">Enterprise</span></td>
+              <td>NL queries + workspace context</td>
+              <td>Granular scopes, privacy posture</td>
+            </tr>
+            <tr>
+              <td><strong>Okta End‑User Dashboard</strong></td>
+              <td><span class="chip">Internal</span></td>
+              <td>SSO tiles + role collections</td>
+              <td>Real‑time access status</td>
+            </tr>
+            <tr>
+              <td><strong>ServiceNow Store</strong></td>
+              <td><span class="chip">Enterprise</span></td>
+              <td>Filterable, review‑weighted</td>
+              <td>Implementation notes, support SLAs</td>
+            </tr>
+            <tr>
+              <td><strong>Salesforce AppExchange</strong></td>
+              <td><span class="chip">Enterprise</span></td>
+              <td>Category browse + trusted badges</td>
+              <td>ROI framing, partner vetting</td>
+            </tr>
+            <tr>
+              <td><strong>AWS Service Catalog</strong></td>
+              <td><span class="chip">Enterprise</span></td>
+              <td>Self‑service with constraints</td>
+              <td>Compliance templates, approvals</td>
+            </tr>
+            <tr>
+              <td><strong>Apple App Store</strong></td>
+              <td><span class="chip">Consumer</span></td>
+              <td>Editorial + trending rails</td>
+              <td>Signal density, visual pedagogy</td>
+            </tr>
+            <tr>
+              <td><strong>Google Play</strong></td>
+              <td><span class="chip">Consumer</span></td>
+              <td>ML recommendations</td>
+              <td>Personalization, cohort patterns</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="grid grid-2">
+        <article class="card">
+          <h3>Search is the primary path</h3>
+          <p>Every winning catalog centers search with fast, forgiving UX, multi‑facet filters, and inline eligibility signals (license, role).</p>
+          <span class="note">Outcome: reduce time‑to‑tool by 70%+</span>
+        </article>
+        <article class="card">
+          <h3>Governance without grind</h3>
+          <p>Approvals and audits integrate in‑flow: users see exactly <em>why</em> an app is restricted, who approves it, and expected SLAs.</p>
+          <span class="note">Outcome: fewer IT tickets, clearer expectations</span>
+        </article>
+      </div>
+    </section>
+
+    <!-- Features Tab -->
+    <section id="tab-features" class="section" role="tabpanel" aria-labelledby="tab-features-btn">
+      <h2 class="section-title">Feature Blueprint</h2>
+      <p class="section-sub">Crafted for scale: from discovery to request to analytics.</p>
+
+      <div class="grid grid-3">
+        <article class="card">
+          <h3>Intelligent Search</h3>
+          <p>NLP queries, typo tolerance, intent hints, and department presets. Shows access status inline.</p>
+          <span class="note">+75% faster discovery</span>
+        </article>
+        <article class="card">
+          <h3>Request Flow</h3>
+          <p>Justification, auto‑routing (manager/IT/sec), live tracking, and batched onboarding for new hires.</p>
+          <span class="note">≤ 48h SLA target</span>
+        </article>
+        <article class="card">
+          <h3>Signals & Proof</h3>
+          <p>Peer adoption, department usage, compliance badges (SOC2/GDPR/HIPAA), and integration fit.</p>
+          <span class="note">Reduce shadow IT</span>
+        </article>
+      </div>
+    </section>
+
+    <!-- Journeys Tab -->
+    <section id="tab-journeys" class="section" role="tabpanel" aria-labelledby="tab-journeys-btn">
+      <h2 class="section-title">User Journeys</h2>
+      <p class="section-sub">Three scenarios × key stages with measurable outcomes.</p>
+
+      <div class="journey-grid">
+        <div class="cell stage">Stage</div>
+        <div class="cell stage tone-a">New Employee</div>
+        <div class="cell stage tone-b">Problem Solver</div>
+        <div class="cell stage tone-c">Role Transition</div>
+
+        <div class="cell">Discover</div>
+        <div class="cell tone-a">Welcome mail → starter kit</div>
+        <div class="cell tone-b">Search by outcome ("share design")</div>
+        <div class="cell tone-c">Trigger on role change</div>
+
+        <div class="cell">Evaluate</div>
+        <div class="cell tone-a">Peer‑rated starter tools</div>
+        <div class="cell tone-b">Compare by features / security</div>
+        <div class="cell tone-c">Tool diffs for new scope</div>
+
+        <div class="cell">Request</div>
+        <div class="cell tone-a">Batch standard apps</div>
+        <div class="cell tone-b">Justify with data</div>
+        <div class="cell tone-c">Manager approval preset</div>
+      </div>
+
+      <div class="metric-grid" style="margin-top: 16px;">
+        <div class="metric"><b>95%</b><small>Onboarding faster</small></div>
+        <div class="metric"><b>−60%</b><small>IT request volume</small></div>
+        <div class="metric"><b>+85%</b><small>User satisfaction</small></div>
+      </div>
+    </section>
+
+    <!-- Metrics Tab -->
+    <section id="tab-metrics" class="section" role="tabpanel" aria-labelledby="tab-metrics-btn">
+      <h2 class="section-title">Measurement</h2>
+      <p class="section-sub">KPI recipes that map product signals to business value.</p>
+
+      <div class="grid grid-3">
+        <article class="card">
+          <h3>Adoption</h3>
+          <p><b>MAU</b> = Users active monthly / Employees. Target ≥ 82%.</p>
+          <p><b>Completion Rate</b> = Approved / Requests. Target ≥ 92%.</p>
+        </article>
+        <article class="card">
+          <h3>Efficiency</h3>
+          <p><b>Search Success</b> = Requests / Searches. Target ≥ 65%.</p>
+          <p><b>Recommendation CTR</b> ≥ 25%.</p>
+        </article>
+        <article class="card">
+          <h3>Risk</h3>
+          <p>Shadow IT incidents &lt; 5/mo; lead indicators: restricted app clicks, scope mismatches.</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- Roadmap Tab -->
+    <section id="tab-roadmap" class="section" role="tabpanel" aria-labelledby="tab-roadmap-btn">
+      <h2 class="section-title">Roadmap</h2>
+      <p class="section-sub">Iterative 12‑month plan with phase outcomes.</p>
+      <div class="grid grid-2">
+        <article class="card"><h3>Phase 1 — Foundation</h3><p>Search, filters, auth, base request.</p><span class="note">MAU ≥ 40%</span></article>
+        <article class="card"><h3>Phase 2 — AI</h3><p>Recommendations, predictive tagging, smart routing.</p><span class="note">Tickets −25%</span></article>
+        <article class="card"><h3>Phase 3 — Analytics</h3><p>Dashboards, license cost controls, churn risk.</p><span class="note">Shadow IT &lt; 8/mo</span></article>
+        <article class="card"><h3>Phase 4 — Ecosystem</h3><p>SSO deep links, vendor APIs, compliance packs.</p><span class="note">ROI positive</span></article>
+      </div>
+    </section>
+  </section>
+
+  <!-- ============================
+       Catalog Demo
+       ============================ -->
+  <section id="catalog" class="catalog wrap" hidden>
+    <h2 class="section-title">Interactive Catalog</h2>
+    <p class="section-sub">Search, filter, sort, and request access. Keyboard friendly. Dark mode ready.</p>
+
+    <div class="filters">
+      <label class="sr-only" for="q">Search</label>
+      <input id="q" class="input" placeholder="Search apps, features, or outcomes… (e.g., 'dashboards', 'collaboration')" oninput="debouncedFilter()" />
+
+      <select id="cat" class="select" onchange="applyFilters()" aria-label="Category">
+        <option value="all">All Categories</option>
+        <option value="communication">Communication</option>
+        <option value="design">Design</option>
+        <option value="analytics">Analytics</option>
+        <option value="productivity">Productivity</option>
+        <option value="crm">CRM</option>
+        <option value="development">Development</option>
+      </select>
+
+      <select id="dept" class="select" onchange="applyFilters()" aria-label="Department">
+        <option value="all">All Departments</option>
+        <option value="engineering">Engineering</option>
+        <option value="design">Design</option>
+        <option value="sales">Sales</option>
+        <option value="marketing">Marketing</option>
+        <option value="data">Data</option>
+      </select>
+
+      <div class="toolbar">
+        <label class="sr-only" for="sort">Sort</label>
+        <select id="sort" class="select" onchange="applyFilters()" aria-label="Sort by">
+          <option value="relevance">Sort: Relevance</option>
+          <option value="rating">Sort: Rating</option>
+          <option value="users">Sort: Users</option>
+          <option value="name">Sort: Name</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="kset" role="group" aria-label="Quick Filters">
+      <button data-k="available" onclick="toggleQuick(this)">Available</button>
+      <button data-k="approval" onclick="toggleQuick(this)">Needs Approval</button>
+      <button data-k="compliance" onclick="toggleQuick(this)">HIPAA/GDPR</button>
+      <button data-k="integrations" onclick="toggleQuick(this)">Has Integrations</button>
+    </div>
+
+    <div id="appGrid" class="app-grid" aria-live="polite" aria-busy="false"></div>
+  </section>
+
+  <!-- ============================
+       Modal (App details / request)
+       ============================ -->
+  <dialog id="appModal" class="modal">
+    <div class="sheet" role="document">
+      <header>
+        <strong id="modalTitle">App Details</strong>
+        <div>
+          <button class="btn ghost" onclick="closeModal()">Close</button>
+        </div>
+      </header>
+      <main>
+        <div id="modalBody" class="muted">Loading…</div>
+        <div class="row">
+          <div class="muted">SLA: ≤ 48h • Owner: IT Apps</div>
+          <div>
+            <button id="modalAction" class="cta solid" onclick="modalRequest()">Request Access</button>
+          </div>
+        </div>
+      </main>
+    </div>
+  </dialog>
+
+  <footer class="wrap">
+    <div class="row">
+      <div>
+        © <span id="yr"></span> Nimbus App Hub • Built for demonstration and portfolio use.
+      </div>
+      <div>
+        <a href="#study" onclick="return go('study')">Read the Case Study</a>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    // ============================
+    // Utilities & State
+    // ============================
+    const $ = (sel, root=document) => root.querySelector(sel);
+    const $$ = (sel, root=document) => Array.from(root.querySelectorAll(sel));
+
+    const state = {
+      theme: localStorage.getItem('nimbus-theme') || 'dark',
+      quick: new Set(),
+      q: '',
+      cat: 'all',
+      dept: 'all',
+      sort: 'relevance',
+      data: [],
+      filtered: []
+    };
+
+    const apps = [
+      { id: 1, name: 'Slack', icon: '💬', vendor: 'Slack Technologies',
+        description: 'Team communication and automation platform',
+        category: 'communication', department: 'all', rating: 4.8, users: 1250,
+        status: 'Available', pricing: 'Paid', compliance: ['SOC2','GDPR'],
+        integrations: ['Google Workspace','Microsoft 365'] },
+      { id: 2, name: 'Figma', icon: '🎨', vendor: 'Figma Inc.',
+        description: 'Collaborative design & prototyping',
+        category: 'design', department: 'design', rating: 4.9, users: 85,
+        status: 'Request Required', pricing: 'Paid', compliance: ['SOC2'],
+        integrations: ['Slack','Jira'] },
+      { id: 3, name: 'Tableau', icon: '📊', vendor: 'Salesforce',
+        description: 'Business intelligence & dashboards',
+        category: 'analytics', department: 'data', rating: 4.6, users: 320,
+        status: 'Manager Approval', pricing: 'Paid', compliance: ['SOC2','GDPR','HIPAA'],
+        integrations: ['Salesforce','Google Analytics'] },
+      { id: 4, name: 'Notion', icon: '📝', vendor: 'Notion Labs',
+        description: 'Docs, projects, and wiki for teams',
+        category: 'productivity', department: 'all', rating: 4.7, users: 890,
+        status: 'Available', pricing: 'Freemium', compliance: ['SOC2'],
+        integrations: ['Slack','Google Drive'] },
+      { id: 5, name: 'Zoom', icon: '📹', vendor: 'Zoom Video Communications',
+        description: 'Meetings, webinars, and rooms',
+        category: 'communication', department: 'all', rating: 4.4, users: 1480,
+        status: 'Available', pricing: 'Paid', compliance: ['SOC2','GDPR'],
+        integrations: ['Outlook','Google Calendar'] },
+      { id: 6, name: 'Jira', icon: '🔧', vendor: 'Atlassian',
+        description: 'Issue tracking & agile project management',
+        category: 'development', department: 'engineering', rating: 4.3, users: 450,
+        status: 'Department Approval', pricing: 'Paid', compliance: ['SOC2','GDPR'],
+        integrations: ['Confluence','Bitbucket'] },
+      { id: 7, name: 'Salesforce', icon: '🌐', vendor: 'Salesforce Inc.',
+        description: 'CRM platform for sales & service',
+        category: 'crm', department: 'sales', rating: 4.5, users: 280,
+        status: 'Role-based', pricing: 'Paid', compliance: ['SOC2','GDPR','HIPAA'],
+        integrations: ['Outlook','Marketing Cloud'] },
+      { id: 8, name: 'GitHub', icon: '💻', vendor: 'GitHub Inc.',
+        description: 'Code hosting & collaboration',
+        category: 'development', department: 'engineering', rating: 4.8, users: 380,
+        status: 'Available', pricing: 'Freemium', compliance: ['SOC2'],
+        integrations: ['Jira','Slack'] }
+    ];
+
+    // Bootstrap
+    (function init(){
+      state.data = apps;
+      document.body.classList.toggle('light', state.theme === 'light');
+      $('#yr').textContent = new Date().getFullYear();
+      renderGrid(apps);
+    })();
+
+    // ============================
+    // Navigation & Tabs
+    // ============================
+    function go(id){
+      // nav active state
+      $$('[data-nav]').forEach(a => a.removeAttribute('aria-current'));
+      const nav = $(`[data-nav="${id}"]`);
+      if (nav) nav.setAttribute('aria-current','page');
+
+      // sections
+      $('#home').hidden = id !== 'home';
+      $('#study').hidden = id !== 'study';
+      $('#catalog').hidden = id !== 'catalog';
+
+      // focus target
+      const focusTarget = id === 'home' ? '#home' : id === 'study' ? '#tab-research-btn' : '#q';
+      setTimeout(()=> { const t = $(focusTarget); if (t) t.focus({preventScroll:false}); }, 0);
+      return false;
+    }
+
+    function activateTab(name){
+      const tabs = ['research','features','journeys','metrics','roadmap'];
+      tabs.forEach(t => {
+        const btn = $(`#tab-${t}-btn`);
+        const panel = $(`#tab-${t}`);
+        const on = t === name;
+        btn.setAttribute('aria-selected', on);
+        btn.tabIndex = on ? 0 : -1;
+        panel.classList.toggle('active', on);
+      });
+    }
+
+    // Keyboard nav for tabs
+    $('.tabbar')?.addEventListener('keydown', (e) => {
+      const keys = ['ArrowRight','ArrowLeft','Home','End'];
+      if (!keys.includes(e.key)) return;
+      e.preventDefault();
+      const order = ['research','features','journeys','metrics','roadmap'];
+      const current = order.findIndex(t => $(`#tab-${t}-btn`).getAttribute('aria-selected') === 'true');
+      let next = current;
+      if (e.key === 'ArrowRight') next = (current + 1) % order.length;
+      if (e.key === 'ArrowLeft') next = (current - 1 + order.length) % order.length;
+      if (e.key === 'Home') next = 0;
+      if (e.key === 'End') next = order.length - 1;
+      const name = order[next];
+      activateTab(name);
+      $(`#tab-${name}-btn`).focus();
+    });
+
+    // ============================
+    // Theme
+    // ============================
+    function toggleTheme(){
+      state.theme = state.theme === 'light' ? 'dark' : 'light';
+      document.body.classList.toggle('light', state.theme === 'light');
+      localStorage.setItem('nimbus-theme', state.theme);
+      const sw = $('#themeSwitch');
+      sw?.setAttribute('aria-checked', state.theme === 'light');
+    }
+
+    function openAbout(){
+      alert('Nimbus App Hub — a redesigned internal catalog demo with a fresh UI, accessibility, and keyboard navigation.');
+    }
+
+    // ============================
+    // Catalog Filtering / Sorting
+    // ============================
+    let filterTimer = null;
+    function debouncedFilter(){
+      clearTimeout(filterTimer);
+      filterTimer = setTimeout(applyFilters, 160);
+    }
+
+    function toggleQuick(el){
+      const key = el.dataset.k;
+      const active = el.getAttribute('aria-pressed') === 'true';
+      el.setAttribute('aria-pressed', String(!active));
+      if (active) state.quick.delete(key); else state.quick.add(key);
+      applyFilters();
+    }
+
+    function applyFilters(){
+      const q = state.q = $('#q').value.trim().toLowerCase();
+      const cat = state.cat = $('#cat').value;
+      const dept = state.dept = $('#dept').value;
+      const sort = state.sort = $('#sort').value;
+      const quick = state.quick;
+
+      let list = state.data.filter(app => {
+        const matchesQ = !q || app.name.toLowerCase().includes(q) || app.description.toLowerCase().includes(q);
+        const matchesCat = (cat === 'all') || app.category === cat;
+        const matchesDept = (dept === 'all') || app.department === dept || app.department === 'all';
+        let matchesQuick = true;
+        if (quick.has('available')) matchesQuick &&= app.status === 'Available';
+        if (quick.has('approval')) matchesQuick &&= app.status !== 'Available';
+        if (quick.has('compliance')) matchesQuick &&= (app.compliance?.includes('GDPR') || app.compliance?.includes('HIPAA'));
+        if (quick.has('integrations')) matchesQuick &&= (app.integrations?.length > 0);
+        return matchesQ && matchesCat && matchesDept && matchesQuick;
+      });
+
+      list.sort((a,b) => {
+        switch (sort) {
+          case 'rating': return b.rating - a.rating;
+          case 'users': return b.users - a.users;
+          case 'name': return a.name.localeCompare(b.name);
+          default: // relevance heuristic
+            const aq = Number(a.name.toLowerCase().startsWith(q)) + Number(a.description.toLowerCase().includes(q));
+            const bq = Number(b.name.toLowerCase().startsWith(q)) + Number(b.description.toLowerCase().includes(q));
+            return bq - aq || b.rating - a.rating;
+        }
+      });
+
+      state.filtered = list;
+      renderGrid(list);
+    }
+
+    function statusClass(s){
+      if (s === 'Available') return 'ok';
+      return 'warn';
+    }
+
+    function renderGrid(list){
+      const grid = $('#appGrid');
+      grid.setAttribute('aria-busy','true');
+      if (!list || list.length === 0) {
+        grid.innerHTML = `<div class="card full"><h3>No matches</h3><p class="muted">Try a different search or clear filters.</p><button class="btn ghost" onclick="resetFilters()">Reset</button></div>`;
+        grid.setAttribute('aria-busy','false');
+        return;
+      }
+      grid.innerHTML = list.map(app => `
+        <article class="app" data-id="${app.id}">
+          <div class="icon" aria-hidden="true">${app.icon}</div>
+          <div>
+            <h4>${app.name}</h4>
+            <div class="vendor">${app.vendor}</div>
+          </div>
+          <span class="pill ${statusClass(app.status)}">${app.status}</span>
+          <p class="desc">${app.description}</p>
+          <div class="meta">
+            <span>⭐ ${app.rating}</span>
+            <span>👥 ${app.users} users</span>
+            <span>💰 ${app.pricing}</span>
+            ${(app.compliance||[]).map(c => `<span class="tag">🛡️ ${c}</span>`).join('')}
+            ${(app.integrations||[]).length? `<span class="tag">🔌 ${app.integrations.join(', ')}</span>`: ''}
+          </div>
+          <div class="row full">
+            <div class="kset">
+              <span class="tag">${app.category}</span>
+              <span class="tag">${app.department}</span>
+            </div>
+            <div>
+              <button class="cta ${app.status==='Available'?'solid':'outline'}" onclick="openModal(${app.id})">${app.status==='Available'?'Access Now':'Request Access'}</button>
+            </div>
+          </div>
+        </article>
+      `).join('');
+      grid.setAttribute('aria-busy','false');
+    }
+
+    function resetFilters(){
+      $('#q').value = '';
+      $('#cat').value = 'all';
+      $('#dept').value = 'all';
+      $('#sort').value = 'relevance';
+      state.quick.clear();
+      $$('.kset button').forEach(b => b.setAttribute('aria-pressed','false'));
+      applyFilters();
+    }
+
+    // ============================
+    // Modal & Request flow
+    // ============================
+    let currentApp = null;
+    function openModal(id){
+      currentApp = state.data.find(a => a.id === id);
+      if (!currentApp) return;
+      $('#modalTitle').textContent = currentApp.name;
+      $('#modalBody').innerHTML = `
+        <div class="row">
+          <div class="kset">
+            <span class="tag">Vendor: ${currentApp.vendor}</span>
+            <span class="tag">Category: ${currentApp.category}</span>
+            <span class="tag">Dept: ${currentApp.department}</span>
+          </div>
+          <span class="pill ${statusClass(currentApp.status)}">${currentApp.status}</span>
+        </div>
+        <p>${currentApp.description}</p>
+        <ul class="muted" style="margin-left: 18px;">
+          <li>Compliance: ${(currentApp.compliance||[]).join(', ') || '—'}</li>
+          <li>Integrations: ${(currentApp.integrations||[]).join(', ') || '—'}</li>
+          <li>Rating: ${currentApp.rating} • Users: ${currentApp.users}</li>
+        </ul>
+      `;
+      const action = $('#modalAction');
+      action.textContent = currentApp.status === 'Available' ? 'Access Now' : 'Request Access';
+      action.dataset.mode = currentApp.status === 'Available' ? 'direct' : 'request';
+      $('#appModal').setAttribute('open','');
+    }
+
+    function closeModal(){ $('#appModal').removeAttribute('open'); }
+
+    function modalRequest(){
+      const mode = $('#modalAction').dataset.mode;
+      if (mode === 'direct') {
+        closeModal();
+        toast(`✅ ${currentApp.name} added to your launcher.`);
+      } else {
+        closeModal();
+        toast(`📥 Request submitted for ${currentApp.name}. You’ll be notified on approval.`);
+      }
+    }
+
+    function toast(msg){
+      const t = document.createElement('div');
+      t.textContent = msg;
+      t.style.position = 'fixed'; t.style.bottom = '22px'; t.style.right = '22px'; t.style.padding = '12px 14px';
+      t.style.background = 'var(--panel)'; t.style.border = '1px solid rgba(255,255,255,0.12)';
+      t.style.borderRadius = '12px'; t.style.boxShadow = 'var(--shadow-lg)';
+      document.body.appendChild(t);
+      setTimeout(()=> t.remove(), 2400);
+    }
+  </script>
+</body>
+</html>
